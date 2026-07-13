@@ -1,0 +1,15 @@
+export const ENDPOINTS = {
+  DASHBOARD_COUNT: '/bvc/RequestStatus/adminDashboardReqCount',
+  PENDING_LIST: '/bvc/RequestStatus/getUserReqListtotaltask',
+  GET_USER_STATUS: '/bvc/userDetail/getUserStatus',
+  REQUEST_DETAILS: '/bvc/RequestStatus/requestdetailsbybvccode',
+  GET_COMPANY_LIST: '/bvc/approver/getCompanyList',
+  APPROVE_REQUEST: '/bvc/approver/approverRequest',
+  APPROVED_LIST: '/bvc/RequestStatus/getUserReqListHistory',
+  REJECTED_LIST: '/bvc/RequestStatus/getUserReqListrejected',
+  RETURNED_LIST: '/bvc/RequestStatus/getUserReqListreturned',
+  PROFILE_DETAIL: '/bvc/userDetail/profile',
+  LOGIN: '/auth/authenticatebvc',
+  NFA_REQUEST: '/bvc/user/nfaRequest',
+  PROFILE: '/bvc/userDetail/profile',
+};
