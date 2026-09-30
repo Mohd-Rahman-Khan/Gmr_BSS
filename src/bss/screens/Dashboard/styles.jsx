@@ -18,6 +18,7 @@ export const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 18,
+    marginTop: 30,
   },
 
   userName: {
@@ -267,5 +268,84 @@ export const styles = StyleSheet.create({
   activeDot: {
     width: 24,
     backgroundColor: COLORS.primary,
+  },
+  modalOverlay: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(0,0,0,0.4)',
+  },
+
+  bottomSheet: {
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 25,
+    borderTopRightRadius: 25,
+    padding: 20,
+  },
+
+  dragLine: {
+    width: 60,
+    height: 5,
+    backgroundColor: '#ccc',
+    alignSelf: 'center',
+    borderRadius: 5,
+    marginBottom: 20,
+  },
+
+  sheetTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    marginBottom: 20,
+  },
+
+  buttonRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 20,
+  },
+
+  resetBtn: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+    padding: 14,
+    borderRadius: 10,
+    alignItems: 'center',
+    marginRight: 10,
+  },
+
+  applyBtn: {
+    flex: 1,
+    backgroundColor: COLORS.primary,
+    padding: 14,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  filterContainerBox: {
+    justifyContent: 'flex-end',
+    alignItems: 'flex-end',
+    marginBottom: 10,
+  },
+  filterContainer: {
+    height: 40,
+    width: 40,
+    backgroundColor: COLORS.primary,
+    borderRadius: 50,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  filterIcon: {
+    height: 15,
+    width: 15,
+    tintColor: 'white',
+  },
+  input: {
+    backgroundColor: '#F9FAFB',
+    borderWidth: 1,
+    borderColor: '#D1D5DB',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    fontSize: 15,
+    color: '#111',
   },
 });

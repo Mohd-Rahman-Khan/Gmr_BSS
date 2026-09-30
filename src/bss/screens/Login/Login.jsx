@@ -14,6 +14,7 @@ import { postApi, getApi } from '../../services/apiMethods';
 import { ENDPOINTS } from '../../services/endpoints';
 import { BASE_URL } from '../../services/apiClient';
 import { useNavigation } from '@react-navigation/native';
+import { COLORS } from '../../constants/colors';
 
 const Login = ({ onLoginSuccess }) => {
   const [employeeId, setEmployeeId] = useState('');
@@ -193,7 +194,7 @@ const styles = StyleSheet.create({
 
   button: {
     height: 52,
-    backgroundColor: '#2563EB',
+    backgroundColor: COLORS.primary,
     borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',

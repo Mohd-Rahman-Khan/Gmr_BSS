@@ -6,6 +6,9 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
+  ActivityIndicator,
+  Modal,
+  Image,
 } from 'react-native';
 import { styles } from './styles';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
@@ -13,12 +16,17 @@ import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { getApi, postApi } from '../../services/apiMethods';
 import { ENDPOINTS } from '../../services/endpoints';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { COLORS } from '../../constants/colors';
+import CommonTextInput from '../../components/CommonTextInput';
+import DateTimePicker from '@react-native-community/datetimepicker';
+import { Images } from '../../constants/images';
 
 const Dashboard = ({ onLogout }) => {
   const [activeTab, setActiveTab] = useState('Pending');
   const navigation = useNavigation();
   const [requestCount, setRequestCount] = useState();
   const [pendingList, setPendingList] = useState([]);
+  const [pendingMasterList, setPendingMasterList] = useState([]);
   const [approvedList, setApprovedList] = useState([]);
 
   const [rejectedList, setRejectedList] = useState([]);
@@ -27,21 +35,32 @@ const Dashboard = ({ onLogout }) => {
   const [userData, setUserdata] = useState('');
 
   const [loading, setLoading] = useState(false);
+  const PAGE_SIZE = 40;
+
+  const [pageNo, setPageNo] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [filterVisible, setFilterVisible] = useState(false);
+
+  const [noteNumber, setNoteNumber] = useState('');
+  const [initiatorName, setInitiatorName] = useState('');
+  const [selectedDate, setSelectedDate] = useState('');
+  const [showDatePicker, setShowDatePicker] = useState(false);
   const isFocused = useIsFocused();
 
   useEffect(() => {
     if (isFocused) {
       getProfileData();
+      setPageNo(0);
     }
   }, [isFocused]);
 
   useEffect(() => {
-    if (userData?.userId) {
+    if (userData?.userId && isFocused) {
       getDashboardCount();
-
-      getPendingList();
+      onTabChange('Pending');
     }
-  }, [userData]);
+  }, [userData, isFocused]);
 
   const getProfileData = async () => {
     const profile = await AsyncStorage.getItem('userProfile');
@@ -67,50 +86,112 @@ const Dashboard = ({ onLogout }) => {
     }
   };
 
-  const getPendingList = async () => {
+  const getRequestList = async (endpoint, page = 0, append = false, tab) => {
     try {
-      setLoading(true);
+      page === 0 ? setLoading(true) : setLoadingMore(true);
 
       const body = {
-        approverId: userData?.userId,
-        pageNo: 0,
-        pageSize: 1000,
+        approverId: userData.userId,
+        pageNo: page,
+        pageSize: PAGE_SIZE,
       };
+      console.log('data___+++', body);
 
-      const response = await postApi(ENDPOINTS.PENDING_LIST, body);
-      // console.log('Pending List Response:', body);
-
-      // console.log('Pending List Response:', response);
+      const response = await postApi(endpoint, body);
 
       if (response.success) {
-        const apiData = response?.data?.content || [];
+        console.log('data___+++', response?.data);
+        console.log('data___', endpoint);
+        const apiData =
+          tab == 'Return'
+            ? response.data.data?.content
+            : response.data.content || [];
 
         const formattedData = apiData.map(item => ({
-          id: item?.user_nfa_detials_id?.toString(),
+          id: item.user_nfa_detials_id?.toString() || Math.random().toString(),
 
-          noteNo: item?.bvc_code || 'NA',
-
-          initiator: item?.initiater_name || 'NA',
-
-          date: item?.created_on || 'NA',
-
-          amount: item?.basic_order_value || '0',
-
-          status: item?.status || 'pending',
-
+          noteNo: item.bvc_code,
+          initiator: item.initiater_name,
+          date: item.created_on
+            ? new Date(item.created_on)
+                .toLocaleDateString('en-GB')
+                .replace(/\//g, '-')
+            : '',
+          amount: item.basic_order_value,
+          status: item.status,
           fullData: item,
         }));
 
-        setPendingList(formattedData);
-      } else {
-        setPendingList([]);
-        console.log(response.error);
+        switch (tab) {
+          case 'Pending':
+            const updatedPending = append
+              ? [...pendingList, ...formattedData]
+              : formattedData;
+
+            setPendingList(updatedPending);
+            setPendingMasterList(updatedPending);
+
+            break;
+
+          case 'Approved':
+            setApprovedList(prev =>
+              append ? [...prev, ...formattedData] : formattedData,
+            );
+            break;
+
+          case 'Rejected':
+            setRejectedList(prev =>
+              append ? [...prev, ...formattedData] : formattedData,
+            );
+            break;
+
+          case 'Return':
+            setReturnedList(prev =>
+              append ? [...prev, ...formattedData] : formattedData,
+            );
+            break;
+        }
+
+        if (tab == 'Return') {
+          setHasMore(!response.data.data.last);
+        } else {
+          setHasMore(!response.data.last);
+        }
       }
-    } catch (error) {
-      console.log(error);
     } finally {
       setLoading(false);
+      setLoadingMore(false);
     }
+  };
+
+  const onTabChange = tab => {
+    setActiveTab(tab);
+
+    setPageNo(0);
+
+    setHasMore(true);
+
+    let endpoint = '';
+
+    switch (tab) {
+      case 'Pending':
+        endpoint = ENDPOINTS.PENDING_LIST;
+        break;
+
+      case 'Approved':
+        endpoint = ENDPOINTS.APPROVED_LIST;
+        break;
+
+      case 'Rejected':
+        endpoint = ENDPOINTS.REJECTED_LIST;
+        break;
+
+      case 'Return':
+        endpoint = ENDPOINTS.RETURNED_LIST;
+        break;
+    }
+
+    getRequestList(endpoint, 0, false, tab);
   };
 
   const getDashboardCount = async () => {
@@ -139,130 +220,57 @@ const Dashboard = ({ onLogout }) => {
     }
   };
 
-  const getApprovedList = async () => {
-    try {
-      setLoading(true);
+  const loadMore = () => {
+    if (loadingMore || !hasMore) return;
 
-      const body = {
-        approverId: userData?.userId,
-        pageNo: 0,
-        pageSize: 1000,
-      };
+    const nextPage = pageNo + 1;
 
-      const response = await postApi(ENDPOINTS.APPROVED_LIST, body);
+    setPageNo(nextPage);
 
-      console.log('Approved Response:', response);
+    let endpoint = '';
 
-      if (response.success) {
-        const apiData = response?.data?.content || [];
+    switch (activeTab) {
+      case 'Pending':
+        endpoint = ENDPOINTS.PENDING_LIST;
+        break;
 
-        const formattedData = apiData.map(item => ({
-          id: item?.user_nfa_detials_id?.toString(),
+      case 'Approved':
+        endpoint = ENDPOINTS.APPROVED_LIST;
+        break;
 
-          noteNo: item?.bvc_code || 'NA',
+      case 'Rejected':
+        endpoint = ENDPOINTS.REJECTED_LIST;
+        break;
 
-          initiator: item?.initiater_name || 'NA',
-
-          date: item?.created_on || 'NA',
-
-          amount: item?.basic_order_value || '0',
-
-          status: item?.status || 'pending',
-
-          fullData: item,
-        }));
-
-        setApprovedList(formattedData);
-      }
-    } catch (error) {
-      console.log(error);
-    } finally {
-      setLoading(false);
+      case 'Return':
+        endpoint = ENDPOINTS.RETURNED_LIST;
+        break;
     }
+
+    getRequestList(endpoint, nextPage, true, activeTab);
   };
 
-  const getRejectedList = async () => {
-    try {
-      setLoading(true);
+  const applyFilter = () => {
+    let data = [...pendingMasterList];
 
-      const body = {
-        approverId: userData?.userId,
-        pageNo: 0,
-        pageSize: 1000,
-      };
-
-      const response = await postApi(ENDPOINTS.REJECTED_LIST, body);
-
-      console.log('Rejected Response:', response);
-
-      if (response.success) {
-        const apiData = response?.data?.content || [];
-
-        const formattedData = apiData.map(item => ({
-          id: item?.user_nfa_detials_id?.toString(),
-
-          noteNo: item?.bvc_code || 'NA',
-
-          initiator: item?.initiater_name || 'NA',
-
-          date: item?.created_on || 'NA',
-
-          amount: item?.basic_order_value || '0',
-
-          status: item?.status || 'pending',
-
-          fullData: item,
-        }));
-
-        setRejectedList(formattedData);
-      }
-    } catch (error) {
-      console.log(error);
-    } finally {
-      setLoading(false);
+    if (noteNumber.trim()) {
+      data = data.filter(item =>
+        item.noteNo?.toLowerCase().includes(noteNumber.toLowerCase()),
+      );
     }
-  };
 
-  const getReturnedList = async () => {
-    try {
-      setLoading(true);
-
-      const body = {
-        approverId: userData?.userId,
-        pageNo: 0,
-        pageSize: 1000,
-      };
-
-      const response = await postApi(ENDPOINTS.RETURNED_LIST, body);
-
-      console.log('Returned Response:', response);
-
-      if (response.success) {
-        const apiData = response?.data?.content || [];
-
-        const formattedData = apiData.map(item => ({
-          id: item?.user_nfa_detials_id?.toString(),
-
-          noteNo: item?.bvc_code || 'NA',
-
-          initiator: item?.initiater_name || 'NA',
-
-          date: item?.created_on || 'NA',
-
-          amount: item?.basic_order_value || '0',
-
-          status: item?.status || 'pending',
-
-          fullData: item,
-        }));
-
-        setReturnedList(formattedData);
-      }
-    } catch (error) {
-      console.log(error);
-    } finally {
-      setLoading(false);
+    if (initiatorName.trim()) {
+      data = data.filter(item =>
+        item.initiator?.toLowerCase().includes(initiatorName.toLowerCase()),
+      );
     }
+
+    if (selectedDate.trim()) {
+      data = data.filter(item => item.date?.includes(selectedDate));
+    }
+
+    setPendingList(data);
+    setFilterVisible(false);
   };
 
   const getCurrentData = () => {
@@ -301,6 +309,13 @@ const Dashboard = ({ onLogout }) => {
       count: requestCount?.totalReqReturned || 0,
     },
   ];
+  const getPickerDate = () => {
+    if (!selectedDate) return new Date();
+
+    const [day, month, year] = selectedDate.split('-');
+
+    return new Date(Number(year), Number(month) - 1, Number(day));
+  };
 
   return (
     <View style={styles.container}>
@@ -323,25 +338,7 @@ const Dashboard = ({ onLogout }) => {
             <TouchableOpacity
               key={tab.title}
               style={[styles.tab, activeTab === tab.title && styles.activeTab]}
-              onPress={() => {
-                setActiveTab(tab.title);
-
-                if (tab.title === 'Pending') {
-                  getPendingList();
-                }
-
-                if (tab.title === 'Approved') {
-                  getApprovedList();
-                }
-
-                if (tab.title === 'Rejected') {
-                  getRejectedList();
-                }
-
-                if (tab.title === 'Return') {
-                  getReturnedList();
-                }
-              }}
+              onPress={() => onTabChange(tab.title)}
             >
               <Text
                 style={[
@@ -368,6 +365,16 @@ const Dashboard = ({ onLogout }) => {
           />
         ))}
       </View>
+      {activeTab === 'Pending' && (
+        <View style={styles.filterContainerBox}>
+          <TouchableOpacity
+            onPress={() => setFilterVisible(true)}
+            style={styles.filterContainer}
+          >
+            <Image style={styles.filterIcon} source={Images.filter} />
+          </TouchableOpacity>
+        </View>
+      )}
 
       {/* List */}
       <FlatList
@@ -375,6 +382,13 @@ const Dashboard = ({ onLogout }) => {
         data={getCurrentData()}
         extraData={activeTab}
         keyExtractor={(item, index) => item?.id || index.toString()}
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.5}
+        ListFooterComponent={
+          loadingMore ? (
+            <ActivityIndicator size="small" color={COLORS.primary} />
+          ) : null
+        }
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.contentContainer,
@@ -382,14 +396,20 @@ const Dashboard = ({ onLogout }) => {
         ]}
         ListEmptyComponent={() => (
           <View style={styles.emptyWrapper}>
-            <Text style={styles.emptyIcon}>📭</Text>
+            {loading ? (
+              <ActivityIndicator size={'large'} color={COLORS.primary} />
+            ) : (
+              <>
+                <Text style={styles.emptyIcon}>📭</Text>
 
-            <Text style={styles.emptyTitle}>No {activeTab} Requests</Text>
+                <Text style={styles.emptyTitle}>No {activeTab} Requests</Text>
 
-            <Text style={styles.emptySubtitle}>
-              There are no {activeTab.toLowerCase()} requests available right
-              now.
-            </Text>
+                <Text style={styles.emptySubtitle}>
+                  There are no {activeTab.toLowerCase()} requests available
+                  right now.
+                </Text>
+              </>
+            )}
           </View>
         )}
         renderItem={({ item }) => (
@@ -455,6 +475,94 @@ const Dashboard = ({ onLogout }) => {
           </View>
         )}
       />
+      {showDatePicker && (
+        <DateTimePicker
+          value={getPickerDate()}
+          mode="date"
+          display="default"
+          onChange={(event, date) => {
+            setShowDatePicker(false);
+
+            if (date) {
+              const formattedDate = `${String(date.getDate()).padStart(
+                2,
+                '0',
+              )}-${String(date.getMonth() + 1).padStart(
+                2,
+                '0',
+              )}-${date.getFullYear()}`;
+
+              setSelectedDate(formattedDate);
+            }
+          }}
+        />
+      )}
+      <Modal
+        visible={filterVisible}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setFilterVisible(false)}
+      >
+        <TouchableOpacity
+          activeOpacity={1}
+          style={styles.modalOverlay}
+          onPress={() => setFilterVisible(false)}
+        >
+          <TouchableOpacity activeOpacity={1} style={styles.bottomSheet}>
+            <View style={styles.dragLine} />
+
+            <Text style={styles.sheetTitle}>Filter</Text>
+
+            <CommonTextInput
+              label="Note Number"
+              value={noteNumber}
+              onChangeText={setNoteNumber}
+              placeholder="Note Number"
+            />
+
+            <CommonTextInput
+              label="Initiator Name"
+              value={initiatorName}
+              onChangeText={setInitiatorName}
+              placeholder="Initiator Name"
+            />
+
+            <View style={{ marginBottom: 18 }}>
+              <Text style={styles.label}>Date</Text>
+
+              <TouchableOpacity
+                onPress={() => setShowDatePicker(true)}
+                style={[styles.input]}
+              >
+                <Text style={{ color: '#111' }}>
+                  {selectedDate ? selectedDate : 'dd-mm-yyyy'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.buttonRow}>
+              <TouchableOpacity
+                style={styles.resetBtn}
+                onPress={() => {
+                  setNoteNumber('');
+                  setInitiatorName('');
+                  setSelectedDate('');
+
+                  setPendingList(pendingMasterList);
+
+                  setFilterVisible(false);
+                }}
+              >
+                <Text>Reset</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity style={styles.applyBtn} onPress={applyFilter}>
+                <Text style={{ color: '#fff' }}>Apply</Text>
+              </TouchableOpacity>
+            </View>
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
     </View>
   );
 };

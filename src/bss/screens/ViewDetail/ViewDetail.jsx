@@ -117,10 +117,16 @@ const ViewDetail = ({ route, navigation }) => {
         const pendingApprover = approvers?.find(
           item => item?.status?.toLowerCase() === 'pending',
         );
-        const canTakeAction =
-          pendingApprover?.userLevel === userData?.userLevel;
+
+        // const canTakeAction =
+        //   pendingApprover?.userLevel === userData?.userLevel;
+        const canTakeAction = userData?.userLevel?.includes(
+          pendingApprover?.userLevel,
+        );
 
         console.log('canTakeAction', userData?.userLevel);
+        console.log('canTakeAction', pendingApprover?.userLevel);
+        console.log('canTakeAction', canTakeAction);
         setcanTakeAction(canTakeAction);
       }
     } catch (error) {
@@ -129,6 +135,7 @@ const ViewDetail = ({ route, navigation }) => {
   };
 
   const handleApprove = async status => {
+    let message = status == 'concern' ? 'Return' : status;
     setApproveLoading(true);
     try {
       const body = {
@@ -162,15 +169,18 @@ const ViewDetail = ({ route, navigation }) => {
       };
 
       //console.log('Approve Request Body:', body);
-      console.log('Approve Request Body:', requestDetailData);
+      console.log('Approve Request Body:', body);
 
       const response = await putApi(ENDPOINTS.APPROVE_REQUEST, body);
 
       console.log('Approve Request Body:', response);
 
       if (response.success) {
-        await createNfaRequest();
-        alert('Approved Successfully');
+        if (status == 'approved') {
+          await createNfaRequest();
+        }
+
+        alert(message + ' Successfully');
 
         // getUserStatus();
         // getRequestDetails();
@@ -451,7 +461,7 @@ const ViewDetail = ({ route, navigation }) => {
             <Text style={styles.detailsLabel}>Initiator Name:</Text>
 
             <Text style={styles.detailsValue}>
-              {requestDetail?.initiater_name || 'NA'}
+              {requestDetailData?.initiater_name || 'NA'}
             </Text>
           </View>
 
@@ -459,7 +469,7 @@ const ViewDetail = ({ route, navigation }) => {
             <Text style={styles.detailsLabel}>Department Name:</Text>
 
             <Text style={styles.detailsValue}>
-              {requestDetail?.dept_name || 'NA'}
+              {requestDetailData?.dept_name || 'NA'}
             </Text>
           </View>
         </View>
@@ -474,21 +484,21 @@ const ViewDetail = ({ route, navigation }) => {
             <View style={styles.fieldBox}>
               <Text style={styles.detailsLabel}>Nature:</Text>
               <Text style={styles.detailsValue}>
-                {requestDetail?.nature || 'NA'}
+                {requestDetailData?.nature || 'NA'}
               </Text>
             </View>
 
             <View style={styles.fieldBox}>
               <Text style={styles.detailsLabel}>Company:</Text>
               <Text style={styles.detailsValue}>
-                {requestDetail?.company_name}
+                {requestDetailData?.company_name}
               </Text>
             </View>
 
             <View style={styles.fieldBox}>
               <Text style={styles.detailsLabel}>Budget Type:</Text>
               <Text style={styles.detailsValue}>
-                {requestDetail?.budget_type}
+                {requestDetailData?.budget_type}
               </Text>
             </View>
 
@@ -496,7 +506,7 @@ const ViewDetail = ({ route, navigation }) => {
               <Text style={styles.detailsLabel}>Budget Line Description:</Text>
 
               <Text style={styles.detailsValue}>
-                {requestDetail?.budget_line_description}
+                {requestDetailData?.budget_line_description}
               </Text>
             </View>
 
@@ -506,7 +516,7 @@ const ViewDetail = ({ route, navigation }) => {
               </Text>
 
               <Text style={styles.detailsValue}>
-                {requestDetail?.full_description}
+                {requestDetailData?.full_description}
               </Text>
             </View>
 
@@ -514,7 +524,7 @@ const ViewDetail = ({ route, navigation }) => {
               <Text style={styles.detailsLabel}>Service Period From:</Text>
 
               <Text style={styles.detailsValue}>
-                {formatDate(requestDetail?.from_service_period)}
+                {formatDate(requestDetailData?.from_service_period)}
               </Text>
             </View>
 
@@ -522,7 +532,7 @@ const ViewDetail = ({ route, navigation }) => {
               <Text style={styles.detailsLabel}>Basic Order Value:</Text>
 
               <Text style={styles.detailsValue}>
-                {requestDetail?.basic_order_value}
+                {requestDetailData?.basic_order_value}
               </Text>
             </View>
           </View>
@@ -533,7 +543,7 @@ const ViewDetail = ({ route, navigation }) => {
               <Text style={styles.detailsLabel}>Expense Type:</Text>
 
               <Text style={styles.detailsValue}>
-                {requestDetail?.expense_type}
+                {requestDetailData?.expense_type}
               </Text>
             </View>
 
@@ -543,7 +553,7 @@ const ViewDetail = ({ route, navigation }) => {
               </Text>
 
               <Text style={styles.detailsValue}>
-                {requestDetail?.budget_amount}
+                {requestDetailData?.budget_amount}
               </Text>
             </View>
 
@@ -551,38 +561,43 @@ const ViewDetail = ({ route, navigation }) => {
               <Text style={styles.detailsLabel}>To:</Text>
 
               <Text style={styles.detailsValue}>
-                {formatDate(requestDetail?.to_service_period)}
+                {formatDate(requestDetailData?.to_service_period)}
               </Text>
             </View>
 
             <View style={styles.fieldBox}>
               <Text style={styles.detailsLabel}>GST:</Text>
 
-              <Text style={styles.detailsValue}>{requestDetail?.gst}</Text>
+              <Text style={styles.detailsValue}>{requestDetailData?.gst}</Text>
             </View>
 
-            <View style={styles.fieldBox}>
-              <Text style={styles.detailsLabel}>Invoice Term:</Text>
+            {requestDetailData?.invoice_term ?? (
+              <View style={styles.fieldBox}>
+                <Text style={styles.detailsLabel}>Invoice Term:</Text>
 
-              <Text style={styles.detailsValue}>
-                {requestDetail?.invoice_term}
-              </Text>
-            </View>
+                <Text style={styles.detailsValue}>
+                  {requestDetailData?.invoice_term}
+                </Text>
+              </View>
+            )}
+
             <View style={styles.fieldBox}>
               <Text style={styles.detailsLabel}>Dep Name:</Text>
 
               <Text style={styles.detailsValue}>
-                {requestDetail?.dept_name}
+                {requestDetailData?.dept_name}
               </Text>
             </View>
 
-            <View style={styles.fieldBox}>
-              <Text style={styles.detailsLabel}>Highlights:</Text>
+            {requestDetailData?.highlights ?? (
+              <View style={styles.fieldBox}>
+                <Text style={styles.detailsLabel}>Highlights:</Text>
 
-              <Text style={styles.detailsValue}>
-                {requestDetail?.highlights}
-              </Text>
-            </View>
+                <Text style={styles.detailsValue}>
+                  {requestDetailData?.highlights}
+                </Text>
+              </View>
+            )}
           </View>
         </View>
       </View>
