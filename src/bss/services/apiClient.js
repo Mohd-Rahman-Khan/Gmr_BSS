@@ -1,8 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-export const BASE_URL = 'http://10.100.3.64:8762/api';
+//export const BASE_URL = 'http://10.100.3.64:8762/api';
 //export const BASE_URL = 'https://10.100.12.108:8762/api';
-//export const BASE_URL = 'https://bss.gmrgroup.in/api';
+export const BASE_URL = 'https://bss.gmrgroup.in/api';
 
 const apiClient = async ({
   endpoint,

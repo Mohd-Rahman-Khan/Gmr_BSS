@@ -1,5 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  ScrollView,
+  ActivityIndicator,
+} from 'react-native';
 
 import { styles } from './styles';
 
@@ -9,6 +15,7 @@ import { getApi, postApi, putApi } from '../../services/apiMethods';
 import { ENDPOINTS } from '../../services/endpoints';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BASE_URL } from '../../services/apiClient';
+import { COLORS } from '../../constants/colors';
 
 const ViewDetail = ({ route, navigation }) => {
   const requestDetail = route?.params?.requestDetail;
@@ -25,6 +32,7 @@ const ViewDetail = ({ route, navigation }) => {
   const [approveLoading, setApproveLoading] = useState(false);
   const [userData, setUserdata] = useState('');
   const [canTakeAction, setcanTakeAction] = useState(false);
+  const [approverListLoader, setApproverListLoader] = useState(false);
 
   useEffect(() => {
     if (userData) {
@@ -89,6 +97,7 @@ const ViewDetail = ({ route, navigation }) => {
   };
 
   const getUserStatus = async () => {
+    setApproverListLoader(true);
     try {
       const endpoint =
         `${ENDPOINTS.GET_USER_STATUS}` +
@@ -124,13 +133,15 @@ const ViewDetail = ({ route, navigation }) => {
           pendingApprover?.userLevel,
         );
 
-        console.log('canTakeAction', userData?.userLevel);
-        console.log('canTakeAction', pendingApprover?.userLevel);
-        console.log('canTakeAction', canTakeAction);
+        // console.log('canTakeAction', userData?.userLevel);
+        // console.log('canTakeAction', pendingApprover?.userLevel);
+        // console.log('canTakeAction', canTakeAction);
         setcanTakeAction(canTakeAction);
       }
     } catch (error) {
       console.log(error);
+    } finally {
+      setApproverListLoader(false);
     }
   };
 
@@ -302,112 +313,115 @@ const ViewDetail = ({ route, navigation }) => {
         Approval Process - {requestDetail?.bvc_code}
       </Text>
 
-      {/* Stepper Card */}
-      <View style={styles.card}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.stepperScroll}
-        >
-          <View style={styles.stepperContainer}>
-            {approverList?.map((item, index) => {
-              const status = item?.status?.toLowerCase();
+      {approverListLoader ? (
+        <View>
+          <ActivityIndicator color={COLORS.primary} size={'large'} />
+        </View>
+      ) : (
+        <View style={styles.card}>
+          {approverList?.length > 0 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.stepperScroll}
+            >
+              <View style={styles.stepperContainer}>
+                {approverList?.map((item, index) => {
+                  const status = item?.status?.toLowerCase();
 
-              const isCompleted = status === 'approved';
+                  const isCompleted = status === 'approved';
 
-              const isActive = status === 'pending';
+                  const isActive = status === 'pending';
 
-              return (
-                <View key={index} style={styles.stepCard}>
-                  {/* connector line */}
-                  {index !== approverList.length - 1 && (
-                    <View
-                      style={[
-                        styles.connectorLine,
+                  return (
+                    <View key={index} style={styles.stepCard}>
+                      {index !== approverList.length - 1 && (
+                        <View
+                          style={[
+                            styles.connectorLine,
 
-                        isCompleted && styles.activeConnector,
-                      ]}
-                    />
-                  )}
+                            isCompleted && styles.activeConnector,
+                          ]}
+                        />
+                      )}
 
-                  {/* circle */}
-                  <View
-                    style={[
-                      styles.stepCircle,
+                      <View
+                        style={[
+                          styles.stepCircle,
 
-                      isCompleted && styles.completedCircle,
+                          isCompleted && styles.completedCircle,
 
-                      isActive && styles.activeCircle,
-                    ]}
-                  >
-                    <Text style={styles.circleText}>
-                      {isCompleted ? '✓' : index + 1}
-                    </Text>
-                  </View>
+                          isActive && styles.activeCircle,
+                        ]}
+                      >
+                        <Text style={styles.circleText}>
+                          {isCompleted ? '✓' : index + 1}
+                        </Text>
+                      </View>
 
-                  {/* level */}
-                  <Text
-                    style={[styles.stepLevel, isActive && styles.activeLevel]}
-                  >
-                    {item?.userLevel}
-                  </Text>
+                      <Text
+                        style={[
+                          styles.stepLevel,
+                          isActive && styles.activeLevel,
+                        ]}
+                      >
+                        {item?.userLevel}
+                      </Text>
 
-                  {/* approver */}
-                  <Text numberOfLines={2} style={styles.stepName}>
-                    {item?.approverName}
-                  </Text>
+                      <Text numberOfLines={2} style={styles.stepName}>
+                        {item?.approverName}
+                      </Text>
 
-                  {/* company */}
-                  <Text numberOfLines={2} style={styles.stepCompany}>
-                    {item?.initiatorCompanyName}
-                  </Text>
+                      <Text numberOfLines={2} style={styles.stepCompany}>
+                        {item?.initiatorCompanyName}
+                      </Text>
 
-                  {/* status */}
-                  <View
-                    style={[
-                      styles.statusBadge,
+                      <View
+                        style={[
+                          styles.statusBadge,
 
-                      isCompleted && styles.completedBadge,
+                          isCompleted && styles.completedBadge,
 
-                      isActive && styles.pendingBadge,
-                    ]}
-                  >
-                    <Text style={styles.badgeText}>{item?.status}</Text>
-                  </View>
-                </View>
-              );
-            })}
-          </View>
-        </ScrollView>
+                          isActive && styles.pendingBadge,
+                        ]}
+                      >
+                        <Text style={styles.badgeText}>{item?.status}</Text>
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+            </ScrollView>
+          ) : (
+            <Text
+              style={{
+                fontSize: 15,
+                color: COLORS.textSecondary,
+                textAlign: 'center',
+                lineHeight: 24,
+              }}
+            >
+              Approver List not available right.
+            </Text>
+          )}
 
-        {/* Form */}
-        {canTakeAction && currentLevel === 1 ? (
-          <View style={styles.formContainer}>
-            <Dropdown
-              label="Company Name"
-              placeholder="Select Company"
-              value={company}
-              onChange={setCompany}
-              options={companyList}
-            />
-
-            <CommonTextInput
-              label="Cost Center"
-              placeholder="Enter Cost Center"
-              value={costCenter}
-              onChangeText={setCostCenter}
-            />
-            <CommonTextInput
-              label="Comment"
-              placeholder="Enter Comment"
-              value={comment}
-              onChangeText={setComment}
-              multiline
-            />
-          </View>
-        ) : (
-          canTakeAction && (
+          {/* Form */}
+          {canTakeAction && currentLevel === 1 ? (
             <View style={styles.formContainer}>
+              <Dropdown
+                label="Company Name"
+                placeholder="Select Company"
+                value={company}
+                onChange={setCompany}
+                options={companyList}
+              />
+
+              <CommonTextInput
+                label="Cost Center"
+                placeholder="Enter Cost Center"
+                value={costCenter}
+                onChangeText={setCostCenter}
+              />
               <CommonTextInput
                 label="Comment"
                 placeholder="Enter Comment"
@@ -416,46 +430,57 @@ const ViewDetail = ({ route, navigation }) => {
                 multiline
               />
             </View>
-          )
-        )}
+          ) : (
+            canTakeAction && (
+              <View style={styles.formContainer}>
+                <CommonTextInput
+                  label="Comment"
+                  placeholder="Enter Comment"
+                  value={comment}
+                  onChangeText={setComment}
+                  multiline
+                />
+              </View>
+            )
+          )}
 
-        {canTakeAction && (
-          <View style={styles.buttonRow}>
-            <TouchableOpacity
-              disabled={approveLoading}
-              style={styles.approveBtn}
-              onPress={() => {
-                handleApprove('approved');
-              }}
-            >
-              <Text style={styles.btnText}>
-                {approveLoading ? 'Approving...' : 'Approve'}
-              </Text>
-            </TouchableOpacity>
+          {canTakeAction && (
+            <View style={styles.buttonRow}>
+              <TouchableOpacity
+                disabled={approveLoading}
+                style={styles.approveBtn}
+                onPress={() => {
+                  handleApprove('approved');
+                }}
+              >
+                <Text style={styles.btnText}>
+                  {approveLoading ? 'Approving...' : 'Approve'}
+                </Text>
+              </TouchableOpacity>
 
-            <TouchableOpacity
-              onPress={() => {
-                handleApprove('rejected');
-              }}
-              style={styles.rejectBtn}
-            >
-              <Text style={styles.rejectText}>Reject</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => {
-                handleApprove('concern');
-              }}
-              style={styles.returnBtn}
-            >
-              <Text style={styles.returnText}>Return</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-      </View>
+              <TouchableOpacity
+                onPress={() => {
+                  handleApprove('rejected');
+                }}
+                style={styles.rejectBtn}
+              >
+                <Text style={styles.rejectText}>Reject</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => {
+                  handleApprove('concern');
+                }}
+                style={styles.returnBtn}
+              >
+                <Text style={styles.returnText}>Return</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+        </View>
+      )}
 
       {/* Details Card */}
       <View style={styles.detailsCard}>
-        {/* Top Row */}
         <View style={styles.detailsRow}>
           <View style={styles.detailsItem}>
             <Text style={styles.detailsLabel}>Initiator Name:</Text>
@@ -474,12 +499,9 @@ const ViewDetail = ({ route, navigation }) => {
           </View>
         </View>
 
-        {/* Divider */}
         <View style={styles.divider} />
 
-        {/* Grid */}
         <View style={styles.detailsGrid}>
-          {/* Left Column */}
           <View style={styles.column}>
             <View style={styles.fieldBox}>
               <Text style={styles.detailsLabel}>Nature:</Text>
@@ -537,7 +559,6 @@ const ViewDetail = ({ route, navigation }) => {
             </View>
           </View>
 
-          {/* Right Column */}
           <View style={styles.column}>
             <View style={styles.fieldBox}>
               <Text style={styles.detailsLabel}>Expense Type:</Text>
@@ -571,15 +592,14 @@ const ViewDetail = ({ route, navigation }) => {
               <Text style={styles.detailsValue}>{requestDetailData?.gst}</Text>
             </View>
 
-            {requestDetailData?.invoice_term ?? (
+            {/* {requestDetailData?.invoice_term ?? (
               <View style={styles.fieldBox}>
                 <Text style={styles.detailsLabel}>Invoice Term:</Text>
-
                 <Text style={styles.detailsValue}>
                   {requestDetailData?.invoice_term}
                 </Text>
               </View>
-            )}
+            )} */}
 
             <View style={styles.fieldBox}>
               <Text style={styles.detailsLabel}>Dep Name:</Text>

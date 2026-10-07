@@ -35,11 +35,11 @@ const Dashboard = ({ onLogout }) => {
   const [userData, setUserdata] = useState('');
 
   const [loading, setLoading] = useState(false);
-  const PAGE_SIZE = 40;
+  //const PAGE_SIZE = 40;
 
-  const [pageNo, setPageNo] = useState(0);
-  const [hasMore, setHasMore] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
+  // const [pageNo, setPageNo] = useState(0);
+  // const [hasMore, setHasMore] = useState(true);
+  // const [loadingMore, setLoadingMore] = useState(false);
   const [filterVisible, setFilterVisible] = useState(false);
 
   const [noteNumber, setNoteNumber] = useState('');
@@ -51,7 +51,7 @@ const Dashboard = ({ onLogout }) => {
   useEffect(() => {
     if (isFocused) {
       getProfileData();
-      setPageNo(0);
+      //setPageNo(0);
     }
   }, [isFocused]);
 
@@ -88,12 +88,15 @@ const Dashboard = ({ onLogout }) => {
 
   const getRequestList = async (endpoint, page = 0, append = false, tab) => {
     try {
-      page === 0 ? setLoading(true) : setLoadingMore(true);
+      //page === 0 ? setLoading(true) : setLoadingMore(true);
+      setLoading(true);
 
       const body = {
         approverId: userData.userId,
-        pageNo: page,
-        pageSize: PAGE_SIZE,
+        // pageNo: page,
+        // pageSize: PAGE_SIZE,
+        pageNo: 0,
+        pageSize: 5000,
       };
       console.log('data___+++', body);
 
@@ -153,23 +156,23 @@ const Dashboard = ({ onLogout }) => {
         }
 
         if (tab == 'Return') {
-          setHasMore(!response.data.data.last);
+          //setHasMore(!response.data.data.last);
         } else {
-          setHasMore(!response.data.last);
+          //setHasMore(!response.data.last);
         }
       }
     } finally {
       setLoading(false);
-      setLoadingMore(false);
+      //setLoadingMore(false);
     }
   };
 
   const onTabChange = tab => {
     setActiveTab(tab);
 
-    setPageNo(0);
+    //setPageNo(0);
 
-    setHasMore(true);
+    //setHasMore(true);
 
     let endpoint = '';
 
@@ -220,35 +223,35 @@ const Dashboard = ({ onLogout }) => {
     }
   };
 
-  const loadMore = () => {
-    if (loadingMore || !hasMore) return;
+  // const loadMore = () => {
+  //   if (loadingMore || !hasMore) return;
 
-    const nextPage = pageNo + 1;
+  //   const nextPage = pageNo + 1;
 
-    setPageNo(nextPage);
+  //   setPageNo(nextPage);
 
-    let endpoint = '';
+  //   let endpoint = '';
 
-    switch (activeTab) {
-      case 'Pending':
-        endpoint = ENDPOINTS.PENDING_LIST;
-        break;
+  //   switch (activeTab) {
+  //     case 'Pending':
+  //       endpoint = ENDPOINTS.PENDING_LIST;
+  //       break;
 
-      case 'Approved':
-        endpoint = ENDPOINTS.APPROVED_LIST;
-        break;
+  //     case 'Approved':
+  //       endpoint = ENDPOINTS.APPROVED_LIST;
+  //       break;
 
-      case 'Rejected':
-        endpoint = ENDPOINTS.REJECTED_LIST;
-        break;
+  //     case 'Rejected':
+  //       endpoint = ENDPOINTS.REJECTED_LIST;
+  //       break;
 
-      case 'Return':
-        endpoint = ENDPOINTS.RETURNED_LIST;
-        break;
-    }
+  //     case 'Return':
+  //       endpoint = ENDPOINTS.RETURNED_LIST;
+  //       break;
+  //   }
 
-    getRequestList(endpoint, nextPage, true, activeTab);
-  };
+  //   getRequestList(endpoint, nextPage, true, activeTab);
+  // };
 
   const applyFilter = () => {
     let data = [...pendingMasterList];
@@ -377,110 +380,144 @@ const Dashboard = ({ onLogout }) => {
       )}
 
       {/* List */}
-      <FlatList
-        style={{ flex: 1 }}
-        data={getCurrentData()}
-        extraData={activeTab}
-        keyExtractor={(item, index) => item?.id || index.toString()}
-        onEndReached={loadMore}
-        onEndReachedThreshold={0.5}
-        ListFooterComponent={
-          loadingMore ? (
-            <ActivityIndicator size="small" color={COLORS.primary} />
-          ) : null
-        }
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={[
-          styles.contentContainer,
-          getCurrentData()?.length === 0 && styles.emptyContainer,
-        ]}
-        ListEmptyComponent={() => (
-          <View style={styles.emptyWrapper}>
-            {loading ? (
-              <ActivityIndicator size={'large'} color={COLORS.primary} />
-            ) : (
-              <>
-                <Text style={styles.emptyIcon}>📭</Text>
+      {loading ? (
+        <View
+          style={{
+            justifyContent: 'center',
+            alignItems: 'center',
+            flex: 1,
+            marginTop: -100,
+          }}
+        >
+          <ActivityIndicator size={'large'} color={COLORS.primary} />
+        </View>
+      ) : getCurrentData().length > 0 ? (
+        <FlatList
+          style={{ flex: 1 }}
+          data={getCurrentData()}
+          extraData={activeTab}
+          keyExtractor={(item, index) => item?.id || index.toString()}
+          //onEndReached={loadMore}
+          //onEndReachedThreshold={0.5}
+          // ListFooterComponent={
+          //   loadingMore ? (
+          //     <ActivityIndicator size="small" color={COLORS.primary} />
+          //   ) : null
+          // }
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[
+            styles.contentContainer,
+            getCurrentData()?.length === 0 && styles.emptyContainer,
+          ]}
+          // ListEmptyComponent={() => (
+          //   <View style={styles.emptyWrapper}>
+          //     {loading ? (
+          //       <ActivityIndicator size={'large'} color={COLORS.primary} />
+          //     ) : //  (
+          //     //   <>
+          //     //     <Text style={styles.emptyIcon}>📭</Text>
 
-                <Text style={styles.emptyTitle}>No {activeTab} Requests</Text>
+          //     //     <Text style={styles.emptyTitle}>No {activeTab} Requests</Text>
 
-                <Text style={styles.emptySubtitle}>
-                  There are no {activeTab.toLowerCase()} requests available
-                  right now.
+          //     //     <Text style={styles.emptySubtitle}>
+          //     //       There are no {activeTab.toLowerCase()} requests available
+          //     //       right now.
+          //     //     </Text>
+          //     //   </>
+          //     // )
+          //     null}
+          //   </View>
+          // )}
+          renderItem={({ item }) => (
+            <View style={styles.card}>
+              <View style={styles.row}>
+                <Text style={styles.label}>Note No.</Text>
+
+                <Text style={styles.value}>{item.noteNo}</Text>
+              </View>
+
+              <View style={styles.divider} />
+
+              <View style={styles.row}>
+                <Text style={styles.label}>Initiator</Text>
+
+                <Text style={styles.value}>{item.initiator}</Text>
+              </View>
+
+              <View style={styles.divider} />
+
+              <View style={styles.row}>
+                <Text style={styles.label}>Creation Date</Text>
+
+                <Text style={styles.value}>{item.date}</Text>
+              </View>
+
+              <View style={styles.divider} />
+
+              <View style={styles.row}>
+                <Text style={styles.label}>Amount</Text>
+
+                <Text style={styles.amount}>₹ {item.amount}</Text>
+              </View>
+
+              <View style={styles.divider} />
+
+              <View style={styles.bottomContainer}>
+                <Text
+                  style={[
+                    styles.status,
+                    item.status === 'pending' && styles.pending,
+                    item.status === 'approved' && styles.approved,
+                    item.status === 'rejected' && styles.rejected,
+                    item.status === 'concern' && styles.returned,
+                  ]}
+                >
+                  {item.status == 'concern'
+                    ? 'Returned'
+                    : item.status.charAt(0).toUpperCase() +
+                      item?.status.slice(1)}
                 </Text>
-              </>
-            )}
-          </View>
-        )}
-        renderItem={({ item }) => (
-          <View style={styles.card}>
-            <View style={styles.row}>
-              <Text style={styles.label}>Note No.</Text>
 
-              <Text style={styles.value}>{item.noteNo}</Text>
+                <TouchableOpacity
+                  onPress={() => {
+                    navigation.navigate('ViewDetail', {
+                      requestDetail: item.fullData,
+                    });
+                  }}
+                  style={styles.actionButton}
+                >
+                  <Text style={styles.actionText}>View Details</Text>
+                </TouchableOpacity>
+              </View>
             </View>
+          )}
+        />
+      ) : (
+        <View
+          style={{
+            paddingHorizontal: 20,
+            justifyContent: 'center',
+            alignItems: 'center',
+            flex: 1,
+            marginTop: -100,
+          }}
+        >
+          <Text style={styles.emptyIcon}>📭</Text>
 
-            <View style={styles.divider} />
+          <Text style={styles.emptyTitle}>No {activeTab} Requests</Text>
 
-            <View style={styles.row}>
-              <Text style={styles.label}>Initiator</Text>
+          <Text style={styles.emptySubtitle}>
+            There are no {activeTab.toLowerCase()} requests available right now.
+          </Text>
+        </View>
+      )}
 
-              <Text style={styles.value}>{item.initiator}</Text>
-            </View>
-
-            <View style={styles.divider} />
-
-            <View style={styles.row}>
-              <Text style={styles.label}>Creation Date</Text>
-
-              <Text style={styles.value}>{item.date}</Text>
-            </View>
-
-            <View style={styles.divider} />
-
-            <View style={styles.row}>
-              <Text style={styles.label}>Amount</Text>
-
-              <Text style={styles.amount}>₹ {item.amount}</Text>
-            </View>
-
-            <View style={styles.divider} />
-
-            <View style={styles.bottomContainer}>
-              <Text
-                style={[
-                  styles.status,
-                  item.status === 'pending' && styles.pending,
-                  item.status === 'approved' && styles.approved,
-                  item.status === 'rejected' && styles.rejected,
-                  item.status === 'concern' && styles.returned,
-                ]}
-              >
-                {item.status == 'concern'
-                  ? 'Returned'
-                  : item.status.charAt(0).toUpperCase() + item?.status.slice(1)}
-              </Text>
-
-              <TouchableOpacity
-                onPress={() => {
-                  navigation.navigate('ViewDetail', {
-                    requestDetail: item.fullData,
-                  });
-                }}
-                style={styles.actionButton}
-              >
-                <Text style={styles.actionText}>View Details</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
-      />
       {showDatePicker && (
         <DateTimePicker
           value={getPickerDate()}
           mode="date"
           display="default"
-          onChange={(event, date) => {
+          onValueChange={(event, date) => {
             setShowDatePicker(false);
 
             if (date) {
