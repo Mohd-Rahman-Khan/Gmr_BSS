@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   Modal,
   Image,
+  Platform,
 } from 'react-native';
 import { styles } from './styles';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
@@ -18,7 +19,9 @@ import { ENDPOINTS } from '../../services/endpoints';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { COLORS } from '../../constants/colors';
 import CommonTextInput from '../../components/CommonTextInput';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import DateTimePicker, {
+  DateTimePickerAndroid,
+} from '@react-native-community/datetimepicker';
 import { Images } from '../../constants/images';
 
 const Dashboard = ({ onLogout }) => {
@@ -45,7 +48,14 @@ const Dashboard = ({ onLogout }) => {
   const [noteNumber, setNoteNumber] = useState('');
   const [initiatorName, setInitiatorName] = useState('');
   const [selectedDate, setSelectedDate] = useState('');
+
   const [showDatePicker, setShowDatePicker] = useState(false);
+
+  // iOS ke liye temporary date
+  const [tempIOSDate, setTempIOSDate] = useState(new Date());
+
+  // iOS modal/picker visibility
+  const [iosDatePickerVisible, setIosDatePickerVisible] = useState(false);
   const isFocused = useIsFocused();
 
   useEffect(() => {
@@ -319,7 +329,74 @@ const Dashboard = ({ onLogout }) => {
 
     return new Date(Number(year), Number(month) - 1, Number(day));
   };
+  const formatDate = date => {
+    if (!date) return '';
 
+    const day = String(date.getDate()).padStart(2, '0');
+
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+
+    const year = date.getFullYear();
+
+    return `${day}-${month}-${year}`;
+  };
+  const openDatePicker = () => {
+    // ======================================================
+    // ANDROID
+    // ======================================================
+
+    if (Platform.OS === 'android') {
+      try {
+        DateTimePickerAndroid.open({
+          value: getPickerDate(),
+          mode: 'date',
+          display: 'default',
+
+          // IMPORTANT:
+          // Android DateTimePickerAndroid ke liye onChange use karo
+          onChange: (event, date) => {
+            console.log('Android Date Picker Event:', event);
+
+            console.log('Android Selected Date:', date);
+
+            // User ne OK / Done press kiya
+            if (event?.type === 'set' && date) {
+              const formattedDate = formatDate(date);
+
+              console.log('Formatted Android Date:', formattedDate);
+
+              // Actual selected date set karo
+              setSelectedDate(formattedDate);
+
+              // Filter dobara open karo
+              setTimeout(() => {
+                setFilterVisible(true);
+              }, 300);
+            }
+
+            // User ne Cancel kiya
+            if (event?.type === 'dismissed') {
+              setTimeout(() => {
+                setFilterVisible(true);
+              }, 300);
+            }
+          },
+        });
+      } catch (error) {
+        console.log('Android Date Picker Error:', error);
+      }
+
+      return;
+    }
+
+    // ======================================================
+    // iOS
+    // ======================================================
+
+    setTempIOSDate(getPickerDate());
+
+    setIosDatePickerVisible(true);
+  };
   return (
     <View style={styles.container}>
       {/* Tabs */}
@@ -512,27 +589,125 @@ const Dashboard = ({ onLogout }) => {
         </View>
       )}
 
-      {showDatePicker && (
-        <DateTimePicker
-          value={getPickerDate()}
-          mode="date"
-          display="default"
-          onValueChange={(event, date) => {
-            setShowDatePicker(false);
+      {Platform.OS === 'ios' && (
+        <Modal
+          visible={iosDatePickerVisible}
+          transparent
+          animationType="slide"
+          onRequestClose={() => {
+            // Cancel par selectedDate change nahi hogi
+            setIosDatePickerVisible(false);
 
-            if (date) {
-              const formattedDate = `${String(date.getDate()).padStart(
-                2,
-                '0',
-              )}-${String(date.getMonth() + 1).padStart(
-                2,
-                '0',
-              )}-${date.getFullYear()}`;
-
-              setSelectedDate(formattedDate);
-            }
+            setTimeout(() => {
+              setFilterVisible(true);
+            }, 300);
           }}
-        />
+        >
+          <View
+            style={{
+              flex: 1,
+              justifyContent: 'flex-end',
+              backgroundColor: 'rgba(0,0,0,0.4)',
+            }}
+          >
+            <View
+              style={{
+                backgroundColor: '#fff',
+                borderTopLeftRadius: 20,
+                borderTopRightRadius: 20,
+                padding: 20,
+                paddingBottom: 30,
+              }}
+            >
+              {/* HEADER */}
+              <View
+                style={{
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginBottom: 10,
+                }}
+              >
+                {/* CANCEL */}
+                <TouchableOpacity
+                  onPress={() => {
+                    setIosDatePickerVisible(false);
+
+                    setTimeout(() => {
+                      setFilterVisible(true);
+                    }, 300);
+                  }}
+                >
+                  <Text
+                    style={{
+                      color: '#666',
+                      fontSize: 16,
+                    }}
+                  >
+                    Cancel
+                  </Text>
+                </TouchableOpacity>
+
+                {/* TITLE */}
+                <Text
+                  style={{
+                    fontSize: 18,
+                    fontWeight: '600',
+                    color: '#111',
+                  }}
+                >
+                  Select Date
+                </Text>
+
+                {/* DONE */}
+                <TouchableOpacity
+                  onPress={() => {
+                    // Temporary date ko final date banao
+                    const formattedDate = formatDate(tempIOSDate);
+
+                    setSelectedDate(formattedDate);
+
+                    // Picker close
+                    setIosDatePickerVisible(false);
+
+                    // Filter dobara open
+                    setTimeout(() => {
+                      setFilterVisible(true);
+                    }, 300);
+                  }}
+                >
+                  <Text
+                    style={{
+                      color: COLORS.primary,
+                      fontSize: 16,
+                      fontWeight: '600',
+                    }}
+                  >
+                    Done
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              {/* iOS DATE PICKER */}
+              <DateTimePicker
+                value={tempIOSDate}
+                mode="date"
+                display="spinner"
+                onValueChange={(event, date) => {
+                  // IMPORTANT:
+                  // Spinner change par selectedDate change nahi hogi.
+                  // Sirf temporary date update hogi.
+                  if (date) {
+                    setTempIOSDate(date);
+                  }
+                }}
+                style={{
+                  width: '100%',
+                }}
+              />
+            </View>
+          </View>
+        </Modal>
       )}
       <Modal
         visible={filterVisible}
@@ -568,7 +743,15 @@ const Dashboard = ({ onLogout }) => {
               <Text style={styles.label}>Date</Text>
 
               <TouchableOpacity
-                onPress={() => setShowDatePicker(true)}
+                onPress={() => {
+                  if (Platform.OS == 'ios') {
+                    setFilterVisible(false);
+                  }
+
+                  setTimeout(() => {
+                    openDatePicker();
+                  }, 300);
+                }}
                 style={[styles.input]}
               >
                 <Text style={{ color: '#111' }}>

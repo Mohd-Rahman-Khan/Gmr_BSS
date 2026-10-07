@@ -87,9 +87,13 @@ const ViewDetail = ({ route, navigation }) => {
       //console.log('Request Detail Response:', body);
 
       if (response.success) {
+        console.log('Request Detail Response:', response);
         const apiData = response?.data?.[0];
+        console.log('------', apiData);
 
         setRequestDetailData(apiData);
+      } else {
+        console.log('Request Detail Response:', 'else');
       }
     } catch (error) {
       console.log(error);
@@ -401,7 +405,7 @@ const ViewDetail = ({ route, navigation }) => {
                 lineHeight: 24,
               }}
             >
-              Approver List not available right.
+              Approver List is not available.
             </Text>
           )}
 
@@ -592,14 +596,12 @@ const ViewDetail = ({ route, navigation }) => {
               <Text style={styles.detailsValue}>{requestDetailData?.gst}</Text>
             </View>
 
-            {/* {requestDetailData?.invoice_term ?? (
-              <View style={styles.fieldBox}>
-                <Text style={styles.detailsLabel}>Invoice Term:</Text>
-                <Text style={styles.detailsValue}>
-                  {requestDetailData?.invoice_term}
-                </Text>
-              </View>
-            )} */}
+            <View style={styles.fieldBox}>
+              <Text style={styles.detailsLabel}>Invoice Term:</Text>
+              <Text style={styles.detailsValue}>
+                {requestDetailData?.invoice_term}
+              </Text>
+            </View>
 
             <View style={styles.fieldBox}>
               <Text style={styles.detailsLabel}>Dep Name:</Text>
@@ -609,15 +611,13 @@ const ViewDetail = ({ route, navigation }) => {
               </Text>
             </View>
 
-            {requestDetailData?.highlights ?? (
-              <View style={styles.fieldBox}>
-                <Text style={styles.detailsLabel}>Highlights:</Text>
+            <View style={styles.fieldBox}>
+              <Text style={styles.detailsLabel}>Highlights:</Text>
 
-                <Text style={styles.detailsValue}>
-                  {requestDetailData?.highlights}
-                </Text>
-              </View>
-            )}
+              <Text style={styles.detailsValue}>
+                {requestDetailData?.highlights}
+              </Text>
+            </View>
           </View>
         </View>
       </View>
